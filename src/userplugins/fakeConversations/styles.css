@@ -1,0 +1,269 @@
+.vc-fc-settings,
+.vc-fc-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.vc-fc-composer {
+    padding-bottom: 8px;
+}
+
+.vc-fc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--background-base-lowest, var(--background-tertiary));
+}
+
+.vc-fc-tab {
+    flex: 1 1 auto;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.vc-fc-tab:hover {
+    color: var(--interactive-hover);
+    background: var(--background-modifier-hover);
+}
+
+.vc-fc-tab-active,
+.vc-fc-tab-active:hover {
+    color: var(--interactive-active);
+    background: var(--background-modifier-selected);
+}
+
+.vc-fc-muted {
+    color: var(--text-muted);
+}
+
+.vc-fc-error {
+    color: var(--text-feedback-critical, var(--text-danger));
+}
+
+.vc-fc-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.vc-fc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.vc-fc-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vc-fc-row > .vc-fc-grow,
+.vc-fc-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-fc-list-row {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--background-modifier-accent);
+}
+
+.vc-fc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.vc-fc-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 8px;
+    border-left: 4px solid var(--brand-500, #5865f2);
+    background: var(--background-secondary);
+}
+
+.vc-fc-extra {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 8px;
+}
+
+.vc-fc-code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: var(--font-code);
+    background: var(--background-secondary);
+    user-select: all;
+}
+
+.vc-fc-kbd {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--font-code);
+    font-size: 13px;
+    background: var(--background-secondary-alt, var(--background-secondary));
+    box-shadow: inset 0 -1px 0 var(--background-modifier-accent);
+}
+
+.vc-fc-keybind {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vc-fc-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+.vc-fc-user-clickable {
+    cursor: pointer;
+}
+
+.vc-fc-user-clickable:hover {
+    background: var(--background-modifier-hover);
+}
+
+.vc-fc-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+
+.vc-fc-user-names {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-fc-user-name {
+    font-weight: 600;
+    color: var(--header-primary, var(--text-default));
+}
+
+.vc-fc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.vc-fc-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 16px;
+    background: var(--background-secondary);
+    color: var(--text-normal, var(--text-default));
+    cursor: pointer;
+}
+
+.vc-fc-chip:hover {
+    background: var(--background-modifier-hover);
+}
+
+.vc-fc-chip img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+}
+
+.vc-fc-reply {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    background: var(--background-secondary);
+}
+
+.vc-fc-reply span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-fc-tag {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--brand-500, #5865f2);
+}
+
+.vc-fc-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+
+.vc-fc-dot-on {
+    background: var(--status-positive, #23a55a);
+}
+
+.vc-fc-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+}
+
+.vc-fc-emoji {
+    padding: 4px 0;
+    border-radius: 6px;
+    font-size: 22px;
+    background: var(--background-secondary);
+    cursor: pointer;
+}
+
+.vc-fc-emoji-active {
+    outline: 2px solid var(--brand-500, #5865f2);
+}
+
+.vc-fc-tab:has(.vc-fc-status) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.vc-fc-status {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--status-offline, #80848e);
+}
+
+.vc-fc-status-online {
+    background: var(--status-positive, #23a55a);
+}
+
+.vc-fc-status-idle {
+    background: var(--status-warning, #f0b232);
+}
+
+.vc-fc-status-dnd {
+    background: var(--status-danger, #f23f43);
+}

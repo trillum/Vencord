@@ -1,0 +1,8 @@
+@import url(https://davart154.github.io/Themes/Snippets/Fullscreen%20Layer%20Modal/LayerModalSource.css);
+
+/* Fully Censor */
+.container_Gl6U0S[data-nav-anchor-key='account_info_username_setting'],
+.container_Gl6U0S[data-nav-anchor-key='account_info_email_setting'],
+.container_Gl6U0S[data-nav-anchor-key='account_info_phone_setting'] {
+  .stack_TWWX0S>.body-md\/medium_RAOoio {-webkit-text-security: disc;}
+}

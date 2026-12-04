@@ -1,0 +1,2870 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#1a1b1e" />
+        <meta name="robots" content="noindex" />
+        <title>Fake Conversations</title>
+        <style>
+            /*
+             * One file, no build step: the plugin serves this page as is.
+             * Layout: phones get bottom tabs and full-screen chats, from 900px wide the page
+             * switches to a Discord-like rail + chat list + chat pane.
+             * Radius rule: inputs and buttons 10px, cards and dialogs 16px, chips and badges full pill.
+             */
+            :root {
+                --bg: #1a1b1e;
+                --surface: #232428;
+                --card: #2b2d31;
+                --raised: #313338;
+                --input: #111214;
+                --line: rgba(255, 255, 255, 0.06);
+                --hover: rgba(255, 255, 255, 0.04);
+                --text: #dbdee1;
+                --muted: #949ba4;
+                --header: #f2f3f5;
+                --accent: #5865f2;
+                --accent-hover: #4752c4;
+                --accent-soft: rgba(88, 101, 242, 0.16);
+                --accent-text: #c9ceff;
+                --green: #23a55a;
+                --red: #f23f43;
+                --yellow: #f0b232;
+                --grey: #80848e;
+                --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+                --rail: 76px;
+                --side: 320px;
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+                -webkit-tap-highlight-color: transparent;
+            }
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    15px/1.4 "gg sans",
+                    "Noto Sans",
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+                -webkit-font-smoothing: antialiased;
+            }
+            button,
+            input,
+            textarea,
+            select {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                cursor: pointer;
+                border: 0;
+                border-radius: 10px;
+                background: var(--raised);
+                padding: 9px 14px;
+                font-weight: 500;
+                white-space: nowrap;
+                transition:
+                    background 0.15s,
+                    transform 0.1s,
+                    opacity 0.15s,
+                    border-color 0.15s;
+            }
+            button:hover {
+                background: #3a3c42;
+            }
+            button:active {
+                transform: scale(0.97);
+            }
+            button:focus-visible,
+            [tabindex]:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            button.primary {
+                background: var(--accent);
+                color: #fff;
+            }
+            button.primary:hover {
+                background: var(--accent-hover);
+            }
+            button.danger {
+                background: rgba(242, 63, 67, 0.15);
+                color: #ff9a9c;
+            }
+            button.danger:hover {
+                background: rgba(242, 63, 67, 0.25);
+            }
+            button.danger.solid {
+                background: var(--red);
+                color: #fff;
+            }
+            button.success {
+                background: var(--green);
+                color: #fff;
+            }
+            button.ghost {
+                background: transparent;
+            }
+            button.ghost:hover {
+                background: var(--hover);
+            }
+            button.small {
+                padding: 6px 10px;
+                font-size: 13px;
+                border-radius: 8px;
+            }
+            button.icon {
+                padding: 0;
+                width: 38px;
+                height: 38px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            button:disabled {
+                opacity: 0.45;
+                pointer-events: none;
+            }
+            svg {
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+                fill: currentColor;
+            }
+            input,
+            textarea,
+            select {
+                background: var(--input);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 10px 12px;
+                width: 100%;
+                outline: none;
+                transition:
+                    border-color 0.15s,
+                    box-shadow 0.15s;
+            }
+            input::placeholder,
+            textarea::placeholder {
+                color: #80848e;
+            }
+            input:focus,
+            textarea:focus,
+            select:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px var(--accent-soft);
+            }
+            input[type="range"] {
+                padding: 0;
+                border: 0;
+                background: none;
+                box-shadow: none;
+                accent-color: var(--accent);
+            }
+            .hidden {
+                display: none !important;
+            }
+
+            /* login */
+            #login {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100dvh;
+                padding: 24px;
+                background:
+                    radial-gradient(ellipse at 50% -10%, rgba(88, 101, 242, 0.28), transparent 60%),
+                    var(--bg);
+            }
+            .login-card {
+                width: 100%;
+                max-width: 380px;
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 32px 24px 24px;
+                box-shadow: var(--shadow);
+                text-align: center;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .logo {
+                width: 56px;
+                height: 56px;
+                margin: 0 auto 4px;
+                border-radius: 16px;
+                display: grid;
+                place-items: center;
+                color: #fff;
+                background: var(--accent);
+            }
+            .logo svg {
+                width: 30px;
+                height: 30px;
+            }
+            .login-card h2 {
+                color: var(--header);
+                margin: 0;
+                font-size: 22px;
+            }
+            .login-card .sub {
+                white-space: normal;
+            }
+            #code {
+                text-align: center;
+                letter-spacing: 0.2em;
+                text-transform: uppercase;
+                font-size: 20px;
+                font-weight: 600;
+                padding: 14px;
+            }
+            #loginBtn {
+                padding: 12px;
+                font-size: 16px;
+            }
+            #loginError {
+                color: #ff9a9c;
+                min-height: 1em;
+            }
+
+            /* shell: phones */
+            #app {
+                display: flex;
+                flex-direction: column;
+                height: 100dvh;
+                background: var(--surface);
+            }
+            #pane {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            #side {
+                display: none;
+            }
+            header {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 12px;
+                padding-top: max(10px, env(safe-area-inset-top));
+                background: var(--surface);
+                border-bottom: 1px solid var(--line);
+                min-height: 58px;
+            }
+            .titles {
+                flex: 1;
+                min-width: 0;
+            }
+            header h1 {
+                font-size: 17px;
+                color: var(--header);
+                margin: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            #subtitle {
+                color: var(--muted);
+                font-size: 12px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .mode {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--muted);
+                background: var(--card);
+                border: 1px solid var(--line);
+                padding: 4px 10px;
+                border-radius: 999px;
+                flex-shrink: 0;
+            }
+            .mode .dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--grey);
+            }
+            .mode.on {
+                color: #8be0a8;
+            }
+            .mode.on .dot {
+                background: var(--green);
+            }
+            nav {
+                display: flex;
+                gap: 4px;
+                padding: 6px 8px;
+                padding-bottom: max(6px, env(safe-area-inset-bottom));
+                background: var(--surface);
+                border-top: 1px solid var(--line);
+                order: 2;
+            }
+            .rail-logo {
+                display: none;
+            }
+            nav button {
+                flex: 1;
+                flex-direction: column;
+                gap: 2px;
+                background: none;
+                padding: 6px 4px;
+                color: var(--muted);
+                font-size: 11px;
+                font-weight: 600;
+            }
+            nav button:hover {
+                background: none;
+                color: var(--text);
+            }
+            nav button .pill {
+                display: grid;
+                place-items: center;
+                width: 52px;
+                height: 28px;
+                border-radius: 999px;
+                transition: background 0.2s;
+            }
+            nav button.active {
+                color: var(--header);
+            }
+            nav button.active .pill {
+                background: var(--accent-soft);
+                color: var(--accent-text);
+            }
+            main {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+
+            /* pages */
+            .page {
+                display: grid;
+                gap: 12px;
+                padding: 12px;
+                align-content: start;
+            }
+            .page > * {
+                min-width: 0;
+            }
+            .card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 16px;
+            }
+            .card h3 {
+                margin: 0 0 4px;
+                font-size: 15px;
+                color: var(--header);
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .card .desc {
+                color: var(--muted);
+                font-size: 13px;
+                margin-bottom: 12px;
+                max-width: 65ch;
+            }
+            .group {
+                display: grid;
+                gap: 8px;
+                align-content: start;
+            }
+            .list {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                overflow: hidden;
+            }
+            .list-item {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 10px 14px;
+                cursor: pointer;
+                transition: background 0.15s;
+            }
+            .list-item + .list-item {
+                border-top: 1px solid var(--line);
+            }
+            .list-item:hover {
+                background: var(--hover);
+            }
+            .list-item.active {
+                background: var(--accent-soft);
+            }
+            .list-item.static {
+                cursor: default;
+            }
+            .list-item.static:hover {
+                background: none;
+            }
+            .av {
+                position: relative;
+                flex-shrink: 0;
+                width: 42px;
+                height: 42px;
+            }
+            .av img,
+            .av .blank {
+                width: 100%;
+                height: 100%;
+                border-radius: 50%;
+                object-fit: cover;
+                background: var(--raised);
+                display: block;
+            }
+            .av.sm {
+                width: 32px;
+                height: 32px;
+            }
+            .av.xl {
+                width: 112px;
+                height: 112px;
+                margin: 0 auto 14px;
+            }
+            .st {
+                position: absolute;
+                right: -2px;
+                bottom: -2px;
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                border: 3px solid var(--card);
+                background: var(--grey);
+            }
+            header .st {
+                border-color: var(--surface);
+            }
+            .av.sm .st {
+                width: 12px;
+                height: 12px;
+                border-width: 2px;
+            }
+            .av.xl .st {
+                width: 26px;
+                height: 26px;
+                border-width: 5px;
+                right: 2px;
+                bottom: 2px;
+            }
+            .st.online,
+            .sd.online {
+                background: var(--green);
+            }
+            .st.idle,
+            .sd.idle {
+                background: var(--yellow);
+            }
+            .st.dnd,
+            .sd.dnd {
+                background: var(--red);
+            }
+            .sd {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: var(--grey);
+                flex-shrink: 0;
+            }
+            .grow {
+                flex: 1;
+                min-width: 0;
+            }
+            .name {
+                color: var(--header);
+                font-weight: 600;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .sub {
+                color: var(--muted);
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .badge {
+                background: var(--red);
+                color: #fff;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                min-width: 20px;
+                height: 20px;
+                padding: 0 6px;
+                display: grid;
+                place-items: center;
+            }
+            .tag {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: var(--accent-soft);
+                color: var(--accent-text);
+            }
+            .section-title {
+                padding: 8px 6px 0;
+                color: var(--muted);
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            .empty {
+                color: var(--muted);
+                text-align: center;
+                padding: 48px 24px;
+            }
+            .empty-state {
+                display: grid;
+                place-items: center;
+                align-content: center;
+                gap: 10px;
+                height: 100%;
+                padding: 32px;
+                text-align: center;
+                color: var(--muted);
+            }
+            .empty-state .icon-box {
+                width: 64px;
+                height: 64px;
+                border-radius: 16px;
+                display: grid;
+                place-items: center;
+                background: var(--card);
+                color: var(--accent-text);
+            }
+            .empty-state .icon-box svg {
+                width: 30px;
+                height: 30px;
+            }
+            .empty-state h2 {
+                margin: 4px 0 0;
+                font-size: 18px;
+                color: var(--header);
+            }
+            .empty-state p {
+                margin: 0;
+                max-width: 40ch;
+            }
+            .row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .wrap {
+                flex-wrap: wrap;
+            }
+            .actions-row {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            /* chat */
+            #chat {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+            .toolbar {
+                display: flex;
+                gap: 6px;
+                padding: 8px 10px;
+                overflow-x: auto;
+                scrollbar-width: none;
+                border-bottom: 1px solid var(--line);
+                flex-shrink: 0;
+            }
+            .toolbar button {
+                padding: 6px 12px;
+                font-size: 13px;
+                border-radius: 999px;
+                background: var(--card);
+                border: 1px solid var(--line);
+            }
+            .toolbar button svg {
+                width: 16px;
+                height: 16px;
+            }
+            .toolbar button.on {
+                background: var(--accent-soft);
+                border-color: rgba(88, 101, 242, 0.5);
+                color: var(--accent-text);
+            }
+            #messages {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 10px 0 14px;
+            }
+            .msg {
+                display: flex;
+                gap: 12px;
+                padding: 4px 14px;
+                position: relative;
+            }
+            .msg:hover {
+                background: rgba(0, 0, 0, 0.1);
+            }
+            .msg.selected {
+                background: var(--accent-soft);
+            }
+            .msg:not(.cont) {
+                margin-top: 10px;
+            }
+            .msg.cont .av {
+                visibility: hidden;
+                height: 0;
+            }
+            .msg .head {
+                display: flex;
+                gap: 8px;
+                align-items: baseline;
+            }
+            .msg .time {
+                color: var(--muted);
+                font-size: 12px;
+            }
+            .msg .content {
+                white-space: pre-wrap;
+                word-wrap: break-word;
+            }
+            .msg .edited {
+                color: var(--muted);
+                font-size: 11px;
+            }
+            .msg-tools {
+                display: none;
+                position: absolute;
+                top: -14px;
+                right: 14px;
+                gap: 2px;
+                padding: 2px;
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                z-index: 1;
+            }
+            .msg-tools button {
+                padding: 5px;
+                background: none;
+                color: var(--muted);
+                border-radius: 8px;
+            }
+            .msg-tools button:hover {
+                background: var(--hover);
+                color: var(--header);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .msg:hover .msg-tools {
+                    display: flex;
+                }
+            }
+            .fakemark {
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                padding: 1px 5px;
+                border-radius: 4px;
+                background: var(--accent);
+                color: #fff;
+                align-self: center;
+            }
+            .reply {
+                color: var(--muted);
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                margin-bottom: 2px;
+            }
+            .reply svg {
+                width: 14px;
+                height: 14px;
+                vertical-align: -2px;
+                margin-right: 4px;
+            }
+            .reactions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-top: 4px;
+            }
+            .reaction {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background: var(--card);
+                border: 1px solid transparent;
+                border-radius: 8px;
+                padding: 2px 8px;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .reaction:hover {
+                border-color: rgba(255, 255, 255, 0.18);
+                background: var(--card);
+            }
+            .reaction.me {
+                background: var(--accent-soft);
+                border-color: var(--accent);
+                color: var(--accent-text);
+            }
+            .reaction img {
+                width: 18px;
+                height: 18px;
+            }
+            .reaction.add {
+                color: var(--muted);
+                padding: 2px 6px;
+            }
+            .reaction.add svg {
+                width: 18px;
+                height: 18px;
+            }
+            .attachment img {
+                max-width: min(320px, 100%);
+                max-height: 280px;
+                border-radius: 10px;
+                margin-top: 6px;
+                display: block;
+            }
+            .embed {
+                border-left: 4px solid var(--accent);
+                background: var(--card);
+                border-radius: 6px;
+                padding: 8px 12px;
+                margin-top: 6px;
+                font-size: 14px;
+                max-width: 440px;
+            }
+            .syslog {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                color: var(--muted);
+                font-size: 14px;
+                padding: 8px 14px 8px 20px;
+                margin-top: 6px;
+                position: relative;
+            }
+            .syslog:hover {
+                background: rgba(0, 0, 0, 0.1);
+            }
+            .syslog > svg {
+                color: var(--green);
+            }
+            .syslog.missed > svg {
+                color: var(--red);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .syslog:hover .msg-tools {
+                    display: flex;
+                }
+            }
+            .skeleton {
+                display: flex;
+                gap: 12px;
+                padding: 14px;
+            }
+            .skeleton .bone {
+                background: var(--card);
+                border-radius: 8px;
+                animation: pulse 1.4s ease-in-out infinite;
+            }
+            .skeleton .bone.round {
+                width: 42px;
+                height: 42px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            @keyframes pulse {
+                50% {
+                    opacity: 0.45;
+                }
+            }
+            #composer {
+                padding: 8px 10px;
+                padding-bottom: max(10px, env(safe-area-inset-bottom));
+                border-top: 1px solid var(--line);
+                flex-shrink: 0;
+            }
+            .seg {
+                display: inline-flex;
+                background: var(--input);
+                border-radius: 10px;
+                padding: 3px;
+                gap: 2px;
+            }
+            .seg button {
+                background: none;
+                padding: 5px 12px;
+                font-size: 13px;
+                color: var(--muted);
+                border-radius: 8px;
+            }
+            .seg button.active {
+                background: var(--raised);
+                color: var(--header);
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            }
+            .chip {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: var(--card);
+                border-left: 3px solid var(--accent);
+                border-radius: 8px;
+                padding: 6px 6px 6px 10px;
+                font-size: 13px;
+                color: var(--muted);
+                margin-bottom: 8px;
+            }
+            .chip span {
+                flex: 1;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .inputbar {
+                display: flex;
+                align-items: flex-end;
+                gap: 6px;
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 4px;
+            }
+            .inputbar:focus-within {
+                border-color: rgba(88, 101, 242, 0.6);
+            }
+            #input {
+                resize: none;
+                max-height: 160px;
+                min-height: 38px;
+                border: 0;
+                background: none;
+                box-shadow: none;
+                padding: 9px 8px;
+            }
+            .switch {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 13px;
+                color: var(--muted);
+                cursor: pointer;
+                user-select: none;
+            }
+            .switch input {
+                appearance: none;
+                -webkit-appearance: none;
+                width: 36px;
+                height: 20px;
+                padding: 0;
+                border-radius: 999px;
+                background: var(--grey);
+                position: relative;
+                cursor: pointer;
+                transition: background 0.2s;
+                flex-shrink: 0;
+                border: 0;
+            }
+            .switch input::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                background: #fff;
+                transition: transform 0.2s;
+            }
+            .switch input:checked {
+                background: var(--green);
+            }
+            .switch input:checked::after {
+                transform: translateX(16px);
+            }
+            .switch input:focus {
+                box-shadow: none;
+            }
+            .switch input:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+
+            /* sheets: bottom sheets on phones, dialogs on desktop */
+            .sheet-bg {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.55);
+                display: flex;
+                align-items: flex-end;
+                justify-content: center;
+                z-index: 10;
+                animation: fade 0.15s ease-out;
+            }
+            .sheet {
+                background: var(--card);
+                width: 100%;
+                max-width: 720px;
+                border-radius: 16px 16px 0 0;
+                padding: 10px 16px 16px;
+                padding-bottom: max(16px, env(safe-area-inset-bottom));
+                max-height: 88%;
+                overflow-y: auto;
+                box-shadow: var(--shadow);
+                animation: up 0.2s ease-out;
+            }
+            .sheet::before {
+                content: "";
+                display: block;
+                width: 40px;
+                height: 4px;
+                border-radius: 999px;
+                background: var(--raised);
+                margin: 0 auto 10px;
+            }
+            .sheet-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            .sheet-head h3 {
+                flex: 1;
+                min-width: 0;
+                margin: 0;
+                color: var(--header);
+                font-size: 17px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .sheet .actions {
+                display: grid;
+                gap: 6px;
+            }
+            .sheet .actions button {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 10px;
+                padding: 12px 14px;
+                background: var(--raised);
+            }
+            .sheet .actions button:hover {
+                background: #3a3c42;
+            }
+            .sheet .actions button.danger {
+                background: rgba(242, 63, 67, 0.12);
+            }
+            @keyframes fade {
+                from {
+                    opacity: 0;
+                }
+            }
+            @keyframes up {
+                from {
+                    transform: translateY(40px);
+                    opacity: 0;
+                }
+            }
+            @keyframes pop {
+                from {
+                    transform: scale(0.96);
+                    opacity: 0;
+                }
+            }
+            .emoji-grid {
+                display: grid;
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+                gap: 6px;
+                margin-bottom: 12px;
+            }
+            .emoji-grid button {
+                font-size: 22px;
+                padding: 8px 0;
+                min-width: 0;
+                background: var(--raised);
+            }
+            .quick-react {
+                display: grid;
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+                gap: 6px;
+                margin-bottom: 12px;
+            }
+            .quick-react button {
+                width: 100%;
+                min-width: 0;
+                aspect-ratio: 1;
+                padding: 0;
+                font-size: 20px;
+                border-radius: 50%;
+                background: var(--raised);
+            }
+            .react-as button {
+                padding: 4px 10px;
+            }
+            .options {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 6px;
+                margin-bottom: 14px;
+            }
+            .options button {
+                justify-content: flex-start;
+                background: var(--raised);
+                border: 1px solid transparent;
+            }
+            .options button.active {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+                color: #fff;
+            }
+
+            /* call */
+            .call-card {
+                text-align: center;
+                padding: 28px 16px 22px;
+                background:
+                    radial-gradient(circle at 50% 0%, rgba(88, 101, 242, 0.22), transparent 65%),
+                    var(--card);
+            }
+            .call-card .st {
+                border-color: var(--card);
+            }
+            .call-card .av.ringing img {
+                animation: ring 1.4s ease-out infinite;
+            }
+            .call-card .av.live img {
+                box-shadow: 0 0 0 4px var(--green);
+            }
+            @keyframes ring {
+                0% {
+                    box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.7);
+                }
+                100% {
+                    box-shadow: 0 0 0 26px rgba(35, 165, 90, 0);
+                }
+            }
+            .call-card .name {
+                font-size: 22px;
+            }
+            #callStatus {
+                color: var(--muted);
+                margin-top: 2px;
+                font-variant-numeric: tabular-nums;
+            }
+            .call-buttons {
+                display: flex;
+                justify-content: center;
+                gap: 22px;
+                margin-top: 22px;
+                flex-wrap: wrap;
+            }
+            .call-btn {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .call-btn button {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                padding: 0;
+            }
+            .call-btn svg {
+                width: 26px;
+                height: 26px;
+            }
+            .field {
+                margin-bottom: 12px;
+            }
+            .field label,
+            .label {
+                display: block;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                margin-bottom: 6px;
+            }
+            .file {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px;
+                border-radius: 16px;
+                background: var(--input);
+                border: 1px dashed rgba(255, 255, 255, 0.12);
+                margin-bottom: 12px;
+            }
+            .file .icon-box {
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                display: grid;
+                place-items: center;
+                background: var(--accent-soft);
+                color: var(--accent-text);
+                flex-shrink: 0;
+            }
+            .file.playing .icon-box {
+                background: rgba(35, 165, 90, 0.2);
+                color: #8be0a8;
+            }
+            #toast {
+                position: fixed;
+                left: 50%;
+                bottom: calc(86px + env(safe-area-inset-bottom));
+                transform: translateX(-50%);
+                background: var(--input);
+                border: 1px solid var(--line);
+                padding: 10px 16px;
+                border-radius: 999px;
+                z-index: 20;
+                box-shadow: var(--shadow);
+                font-size: 14px;
+                max-width: 90%;
+                animation: up 0.2s ease-out;
+            }
+            #toast.error {
+                background: var(--red);
+                color: #fff;
+            }
+
+            /* desktop: rail + chat list + content */
+            @media (min-width: 900px) {
+                #app {
+                    display: grid;
+                    grid-template-columns: var(--rail) minmax(0, 1fr);
+                    grid-template-areas: "rail pane";
+                }
+                #app.with-side {
+                    grid-template-columns: var(--rail) var(--side) minmax(0, 1fr);
+                    grid-template-areas: "rail side pane";
+                }
+                nav {
+                    grid-area: rail;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 12px 0;
+                    background: var(--bg);
+                    border-top: 0;
+                    border-right: 1px solid var(--line);
+                }
+                .rail-logo {
+                    display: grid;
+                    place-items: center;
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 14px;
+                    background: var(--accent);
+                    color: #fff;
+                    margin-bottom: 10px;
+                }
+                .rail-logo svg {
+                    width: 24px;
+                    height: 24px;
+                }
+                nav button {
+                    flex: 0 0 auto;
+                    width: 64px;
+                    padding: 6px 0;
+                }
+                #side {
+                    grid-area: side;
+                    display: block;
+                    overflow-y: auto;
+                    background: var(--bg);
+                    border-right: 1px solid var(--line);
+                }
+                #app:not(.with-side) #side {
+                    display: none;
+                }
+                .side-head {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                    padding: 16px 16px 10px;
+                    background: var(--bg);
+                }
+                .side-head h2 {
+                    margin: 0;
+                    font-size: 17px;
+                    color: var(--header);
+                }
+                #side .page {
+                    padding: 0 10px 16px;
+                }
+                #side .list {
+                    background: none;
+                    border: 0;
+                    border-radius: 0;
+                }
+                #side .list-item {
+                    border-radius: 10px;
+                    padding: 8px 10px;
+                }
+                #side .list-item + .list-item {
+                    border-top: 0;
+                }
+                #side .st {
+                    border-color: var(--bg);
+                }
+                #pane {
+                    grid-area: pane;
+                }
+                header {
+                    padding: 12px 20px;
+                    min-height: 64px;
+                }
+                .page {
+                    max-width: 1120px;
+                    width: 100%;
+                    margin: 0 auto;
+                    padding: 24px;
+                    gap: 16px;
+                }
+                .page.split {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                }
+                .page.narrow {
+                    max-width: 560px;
+                }
+                .cols {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                    gap: 16px;
+                    align-items: start;
+                }
+                .toolbar {
+                    padding: 10px 20px;
+                }
+                .msg {
+                    padding: 4px 20px;
+                }
+                .syslog {
+                    padding-left: 26px;
+                }
+                #composer {
+                    padding: 10px 20px 18px;
+                }
+                .sheet-bg {
+                    align-items: center;
+                    padding: 24px;
+                }
+                .sheet {
+                    max-width: 480px;
+                    border-radius: 16px;
+                    padding: 18px 20px 20px;
+                    max-height: 85vh;
+                    animation-name: pop;
+                }
+                .sheet::before {
+                    display: none;
+                }
+                #toast {
+                    bottom: 24px;
+                }
+            }
+            @media (min-width: 900px) and (max-width: 1080px) {
+                :root {
+                    --side: 280px;
+                }
+            }
+            @media (max-width: 899px) {
+                .cols {
+                    display: grid;
+                    gap: 12px;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                *,
+                *::before,
+                *::after {
+                    animation: none !important;
+                    transition: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div id="login" class="hidden">
+            <div class="login-card">
+                <div class="logo" id="loginLogo"></div>
+                <h2>Fake Conversations</h2>
+                <div class="sub">Enter the access code from the plugin's Admin Panel settings</div>
+                <input
+                    id="code"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    aria-label="Access code"
+                    placeholder="ACCESS CODE"
+                />
+                <button class="primary" id="loginBtn">Connect</button>
+                <div id="loginError" class="sub" role="alert"></div>
+            </div>
+        </div>
+
+        <div id="app" class="hidden">
+            <nav id="tabs" aria-label="Sections"></nav>
+            <aside id="side" aria-label="Conversations"></aside>
+            <section id="pane">
+                <header>
+                    <button class="ghost icon hidden" id="back" aria-label="Back"></button>
+                    <div id="headerAvatar"></div>
+                    <div class="titles">
+                        <h1 id="title">Fake Conversations</h1>
+                        <div id="subtitle"></div>
+                    </div>
+                    <span class="mode" id="mode"
+                        ><span class="dot"></span><span>Offline</span></span
+                    >
+                </header>
+                <main id="main"></main>
+            </section>
+        </div>
+        <div id="toast" class="hidden" role="status"></div>
+
+        <script>
+            "use strict";
+            const $ = (id) => document.getElementById(id);
+            // Material Symbols paths (Apache 2.0), inlined so the page works without internet
+            const ICONS = {
+                logo: '<path d="M4 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H9.5L6 18v-3H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" opacity=".6"/><path d="M20 8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-1v3l-3.5-3H10a3 3 0 0 1-3-3v-1h8a4 4 0 0 0 4-4V8h1Z"/>',
+                chats: '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z"/>',
+                call: '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z"/>',
+                hangup: '<path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.57 0 8.71 1.8 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.48a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9Z"/>',
+                people: '<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM9 13c-3.3 0-7 1.6-7 4.5V20h14v-2.5C16 14.6 12.3 13 9 13Zm7.5 0c-.5 0-1 .03-1.55.1A5.6 5.6 0 0 1 18 17.5V20h4v-2.5c0-2.9-3.4-4.5-5.5-4.5Z"/>',
+                more: '<path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>',
+                back: '<path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/>',
+                close: '<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
+                send: '<path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/>',
+                plus: '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>',
+                music: '<path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/>',
+                play: '<path d="M8 5v14l11-7z"/>',
+                stop: '<path d="M6 6h12v12H6z"/>',
+                smile: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-3.5 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 18a6 6 0 0 1-5.2-3h10.4A6 6 0 0 1 12 18Z"/>',
+                reply: '<path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>',
+                edit: '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+                trash: '<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+                minus: '<path d="M7 11v2h10v-2H7zm5-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>',
+                check: '<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+                unlink: '<path d="M17 7h-4v1.9h4a3.1 3.1 0 0 1 .79 6.08l1.46 1.46A5 5 0 0 0 17 7zm-1 4h-2.19l2 2H16zM2 4.27l3.11 3.11A5 5 0 0 0 7 17h4v-1.9H7a3.1 3.1 0 0 1-.34-6.17L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3 2 4.27z"/>',
+                keyboard:
+                    '<path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>',
+                status: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 14.2a7.2 7.2 0 0 1-6-3.22c.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08a7.2 7.2 0 0 1-6 3.22z"/>',
+                sweep: '<path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/>',
+                search: '<path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>',
+                power: '<path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A7 7 0 1 1 7.58 6.58L6.17 5.17A9 9 0 1 0 17.83 5.17z"/>',
+                logout: '<path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/>',
+            };
+            const icon = (name) =>
+                '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
+            const TABS = [
+                ["chats", "Chats"],
+                ["call", "Call"],
+                ["people", "People"],
+                ["more", "More"],
+            ];
+            const STATUSES = [
+                ["online", "Online"],
+                ["idle", "Idle"],
+                ["dnd", "Do Not Disturb"],
+                ["invisible", "Invisible"],
+            ];
+            const STATUS_NAMES = {
+                online: "Online",
+                idle: "Idle",
+                dnd: "Do Not Disturb",
+                invisible: "Invisible",
+                offline: "Offline",
+            };
+            const RELATIONSHIP_NAMES = {
+                1: "Friend",
+                3: "Incoming request",
+                4: "Outgoing request",
+            };
+            const QUICK_EMOJI = [
+                "😭",
+                "😂",
+                "❤️",
+                "💀",
+                "👍",
+                "🔥",
+                "😍",
+                "🙏",
+                "😳",
+                "👀",
+                "🥺",
+                "😤",
+                "✨",
+                "🤣",
+                "😩",
+                "💯",
+            ];
+
+            // Desktop layout from this width, keep in sync with the CSS media queries
+            const wideQuery = matchMedia("(min-width: 900px)");
+            const isWide = () => wideQuery.matches;
+
+            let token = localStorage.getItem("fc_token") || "";
+            let state = null;
+            let tab = "chats";
+            let openChannel = null;
+            let chat = null;
+            let selected = null;
+            let replyTo = null;
+            let sendAs = "them";
+            let typing = true;
+            let callTimer = null;
+            let reactAs = "them";
+            let lastResults = [];
+            const openSheets = [];
+
+            $("loginLogo").innerHTML = icon("logo");
+            $("back").innerHTML = icon("back");
+            $("tabs").innerHTML =
+                '<div class="rail-logo" aria-hidden="true">' +
+                icon("logo") +
+                "</div>" +
+                TABS.map(
+                    ([id, label]) =>
+                        '<button data-tab="' +
+                        id +
+                        '"><span class="pill">' +
+                        icon(id) +
+                        "</span>" +
+                        label +
+                        "</button>",
+                ).join("");
+
+            function esc(text) {
+                return String(text ?? "").replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+                            c
+                        ],
+                );
+            }
+
+            function avatar(user, size) {
+                const cls = "av" + (size ? " " + size : "");
+                const img =
+                    user && user.avatar
+                        ? '<img src="' + esc(user.avatar) + '" alt="">'
+                        : '<div class="blank"></div>';
+                const status =
+                    user && user.status ? '<span class="st ' + esc(user.status) + '"></span>' : "";
+                return '<div class="' + cls + '">' + img + status + "</div>";
+            }
+
+            function statusLine(user) {
+                if (!user) return "";
+                return user.customStatus || STATUS_NAMES[user.status] || "";
+            }
+
+            function emptyState(iconName, title, text) {
+                return (
+                    '<div class="empty-state"><div class="icon-box">' +
+                    icon(iconName) +
+                    "</div><h2>" +
+                    esc(title) +
+                    "</h2><p>" +
+                    esc(text) +
+                    "</p></div>"
+                );
+            }
+
+            function toast(text, error) {
+                const el = $("toast");
+                el.textContent = text;
+                el.className = error ? "error" : "";
+                clearTimeout(toast.timer);
+                toast.timer = setTimeout(() => (el.className = "hidden"), 2600);
+            }
+
+            async function api(action, body) {
+                const res = await fetch("/api/" + action, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token,
+                    },
+                    body: JSON.stringify(body || {}),
+                });
+                const json = await res.json().catch(() => ({ error: "Bad response" }));
+                if (res.status === 401) {
+                    logout(json.error);
+                    throw new Error(json.error);
+                }
+                if (json.error) throw new Error(json.error);
+                return json.result;
+            }
+
+            async function run(action, body, success) {
+                try {
+                    const result = await api(action, body);
+                    if (success) toast(success);
+                    return result;
+                } catch (e) {
+                    toast(e.message, true);
+                    return null;
+                }
+            }
+
+            function logout(message) {
+                token = "";
+                localStorage.removeItem("fc_token");
+                $("app").classList.add("hidden");
+                $("login").classList.remove("hidden");
+                $("loginError").textContent = message || "";
+            }
+
+            async function login() {
+                token = $("code").value.trim().toUpperCase();
+                if (!token) return;
+                try {
+                    state = await api("state");
+                    localStorage.setItem("fc_token", token);
+                    $("login").classList.add("hidden");
+                    $("app").classList.remove("hidden");
+                    render();
+                    poll();
+                } catch (e) {
+                    $("loginError").textContent = e.message;
+                }
+            }
+
+            async function refresh() {
+                try {
+                    state = await api("state");
+                    if (openChannel) chat = await api("messages", { channelId: openChannel });
+                    render();
+                } catch (e) {
+                    if (/Fake Mode is off/.test(e.message)) {
+                        state = null;
+                        render();
+                    }
+                }
+            }
+
+            async function poll() {
+                let version = state ? state.version : 0;
+                while (token) {
+                    try {
+                        const res = await fetch("/api/wait?since=" + version, {
+                            headers: { Authorization: "Bearer " + token },
+                        });
+                        if (res.status === 401) return logout("Access code changed");
+                        const json = await res.json();
+                        if (json.version !== version) {
+                            version = json.version;
+                            await refresh();
+                        }
+                    } catch {
+                        setMode(false);
+                        await new Promise((r) => setTimeout(r, 3000));
+                    }
+                }
+            }
+
+            function time(ms) {
+                const d = new Date(ms);
+                const today = new Date().toDateString() === d.toDateString();
+                const t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                return today ? "Today at " + t : d.toLocaleDateString() + " " + t;
+            }
+
+            function duration(seconds) {
+                seconds = Math.max(0, Math.round(seconds));
+                const m = Math.floor(seconds / 60),
+                    s = seconds % 60;
+                return m + ":" + String(s).padStart(2, "0");
+            }
+
+            function setMode(on) {
+                $("mode").className = "mode" + (on ? " on" : "");
+                $("mode").lastChild.textContent = on ? "Fake Mode" : "Offline";
+            }
+
+            function setHeader(title, user, showBack, subtitle) {
+                $("title").textContent = title;
+                $("headerAvatar").innerHTML = user ? avatar(user, "sm") : "";
+                $("subtitle").textContent = subtitle || "";
+                $("subtitle").classList.toggle("hidden", !subtitle);
+                $("back").classList.toggle("hidden", !showBack || isWide());
+                setMode(Boolean(state && state.fakeMode));
+            }
+
+            function render() {
+                clearInterval(callTimer);
+                const wide = isWide();
+                document
+                    .querySelectorAll("#tabs [data-tab]")
+                    .forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+                // Phones show a chat full screen, desktops keep the rail and chat list next to it
+                $("tabs").classList.toggle(
+                    "hidden",
+                    !wide && tab === "chats" && Boolean(openChannel),
+                );
+                $("app").classList.toggle("with-side", wide && tab === "chats" && Boolean(state));
+
+                if (!state) {
+                    $("side").innerHTML = "";
+                    setHeader("Fake Conversations");
+                    $("main").innerHTML = emptyState(
+                        "power",
+                        "Fake Mode is off",
+                        "The panel works again once Fake Mode is turned on in Discord.",
+                    );
+                    return;
+                }
+
+                if (tab === "chats") {
+                    if (wide) {
+                        renderSide();
+                        return openChannel ? renderChat() : renderNoChat();
+                    }
+                    return openChannel ? renderChat() : renderChats();
+                }
+                if (tab === "call") return renderCall();
+                if (tab === "people") return renderPeople();
+                renderMore();
+            }
+
+            function conversationList() {
+                const convos = state.conversations;
+                if (!convos.length)
+                    return emptyState(
+                        "chats",
+                        "No conversations yet",
+                        "Open a DM in Discord and it shows up here.",
+                    );
+
+                const item = (c) =>
+                    '<div class="list-item' +
+                    (c.channelId === openChannel ? " active" : "") +
+                    '" data-open="' +
+                    c.channelId +
+                    '" tabindex="0">' +
+                    avatar(c.recipient || { avatar: c.avatar }) +
+                    '<div class="grow"><div class="name">' +
+                    esc(c.name) +
+                    "</div>" +
+                    '<div class="sub">' +
+                    esc(
+                        statusLine(c.recipient) ||
+                            (c.detached ? "Detached copy" : "Direct message"),
+                    ) +
+                    "</div></div>" +
+                    (c.detached ? '<span class="tag">Detached</span>' : "") +
+                    (c.unread ? '<span class="badge">' + c.unread + "</span>" : "") +
+                    "</div>";
+
+                const detached = convos.filter((c) => c.detached),
+                    other = convos.filter((c) => !c.detached);
+                return (
+                    '<div class="page">' +
+                    (detached.length
+                        ? '<div class="group"><div class="section-title">Detached</div><div class="list">' +
+                          detached.map(item).join("") +
+                          "</div></div>"
+                        : "") +
+                    (other.length
+                        ? '<div class="group"><div class="section-title">Direct Messages</div><div class="list">' +
+                          other.map(item).join("") +
+                          "</div></div>"
+                        : "") +
+                    "</div>"
+                );
+            }
+
+            function renderChats() {
+                setHeader("Chats", null, false, state.conversations.length + " conversations");
+                $("main").innerHTML = conversationList();
+            }
+
+            function renderSide() {
+                $("side").innerHTML =
+                    '<div class="side-head"><h2>Chats</h2><div class="sub">' +
+                    state.conversations.length +
+                    " conversations</div></div>" +
+                    conversationList();
+            }
+
+            function renderNoChat() {
+                setHeader("Fake Conversations", state.me, false, "Signed in as " + state.me.name);
+                $("main").innerHTML = emptyState(
+                    "chats",
+                    "Pick a conversation",
+                    "Choose a chat on the left to read it and write as either side.",
+                );
+            }
+
+            function messageTools(m) {
+                return (
+                    '<div class="msg-tools">' +
+                    (m.call
+                        ? ""
+                        : '<button data-react-add aria-label="Add reaction" title="Add reaction">' +
+                          icon("smile") +
+                          "</button>") +
+                    '<button data-msg-more aria-label="More" title="More">' +
+                    icon("more") +
+                    "</button></div>"
+                );
+            }
+
+            function renderMessage(m, prev) {
+                if (m.call) {
+                    const who = m.mine ? "You" : esc(m.authorName);
+                    let text;
+                    if (m.call.duration == null) text = who + " started a call.";
+                    else if (m.call.missed)
+                        text =
+                            "You missed a call from " +
+                            esc(m.authorName) +
+                            " that lasted " +
+                            duration(m.call.duration) +
+                            ".";
+                    else
+                        text =
+                            who + " started a call that lasted " + duration(m.call.duration) + ".";
+                    return (
+                        '<div class="syslog' +
+                        (m.call.missed ? " missed" : "") +
+                        '" data-msg="' +
+                        m.id +
+                        '">' +
+                        icon("call") +
+                        "<span>" +
+                        text +
+                        "</span>" +
+                        (m.fake ? '<span class="fakemark">FAKE</span>' : "") +
+                        messageTools(m) +
+                        "</div>"
+                    );
+                }
+
+                const cont =
+                    prev &&
+                    !prev.call &&
+                    prev.authorId === m.authorId &&
+                    !m.replyTo &&
+                    m.timestamp - prev.timestamp < 7 * 60000;
+                // Tapping a reaction toggles yours, like on Discord
+                const reactions = m.reactions.length
+                    ? '<div class="reactions">' +
+                      m.reactions
+                          .map(
+                              (r, i) =>
+                                  '<button class="reaction' +
+                                  (r.me ? " me" : "") +
+                                  '" data-reaction="' +
+                                  i +
+                                  '" aria-label="' +
+                                  esc(r.emoji) +
+                                  '">' +
+                                  (r.emojiUrl
+                                      ? '<img src="' + esc(r.emojiUrl) + '" alt="">'
+                                      : esc(r.emoji)) +
+                                  "<span>" +
+                                  r.count +
+                                  "</span></button>",
+                          )
+                          .join("") +
+                      '<button class="reaction add" data-react-add aria-label="Add reaction">' +
+                      icon("smile") +
+                      "</button></div>"
+                    : "";
+                const attachments = m.attachments
+                    .map((a) =>
+                        a.image
+                            ? '<div class="attachment"><img src="' +
+                              esc(a.url) +
+                              '" alt="" loading="lazy"></div>'
+                            : '<div class="sub">' + esc(a.filename) + "</div>",
+                    )
+                    .join("");
+                const embeds = m.embeds
+                    .map(
+                        (e) =>
+                            '<div class="embed">' +
+                            (e.title ? '<div class="name">' + esc(e.title) + "</div>" : "") +
+                            (e.description ? "<div>" + esc(e.description) + "</div>" : "") +
+                            "</div>",
+                    )
+                    .join("");
+
+                return (
+                    '<div class="msg' +
+                    (cont ? " cont" : "") +
+                    (selected === m.id ? " selected" : "") +
+                    '" data-msg="' +
+                    m.id +
+                    '">' +
+                    avatar({ avatar: m.avatar }) +
+                    '<div class="grow">' +
+                    (m.replyTo
+                        ? '<div class="reply">' +
+                          icon("reply") +
+                          esc(m.replyTo.authorName || "Message") +
+                          ": " +
+                          esc(m.replyTo.content || "…") +
+                          "</div>"
+                        : "") +
+                    (cont
+                        ? ""
+                        : '<div class="head"><span class="name">' +
+                          esc(m.authorName) +
+                          '</span><span class="time">' +
+                          time(m.timestamp) +
+                          "</span>" +
+                          (m.fake ? '<span class="fakemark">FAKE</span>' : "") +
+                          "</div>") +
+                    '<div class="content">' +
+                    esc(m.content) +
+                    (m.edited ? ' <span class="edited">(edited)</span>' : "") +
+                    "</div>" +
+                    attachments +
+                    embeds +
+                    reactions +
+                    "</div>" +
+                    messageTools(m) +
+                    "</div>"
+                );
+            }
+
+            function skeleton(rows) {
+                let html = "";
+                for (let i = 0; i < rows; i++)
+                    html +=
+                        '<div class="skeleton"><div class="bone round"></div><div class="grow" style="display:grid;gap:8px"><div class="bone" style="height:12px;width:' +
+                        (20 + ((i * 17) % 25)) +
+                        '%"></div><div class="bone" style="height:14px;width:' +
+                        (45 + ((i * 29) % 45)) +
+                        '%"></div></div></div>';
+                return html;
+            }
+
+            function renderChat() {
+                const convo = chat && chat.channel;
+                const recipient = convo && convo.recipient;
+                setHeader(
+                    convo ? convo.name : "Loading",
+                    recipient || (convo && convo.avatar ? { avatar: convo.avatar } : null),
+                    true,
+                    convo
+                        ? (convo.detached ? "Detached copy" : "Real conversation") +
+                              (statusLine(recipient) ? " · " + statusLine(recipient) : "")
+                        : "",
+                );
+                if (!chat) {
+                    $("main").innerHTML = skeleton(6);
+                    return;
+                }
+
+                const messagesEl = $("messages");
+                const atBottom =
+                    !messagesEl ||
+                    messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
+                const draft = $("input") ? $("input").value : "";
+                const hadFocus = document.activeElement && document.activeElement.id === "input";
+
+                const replyMsg = replyTo && chat.messages.find((m) => m.id === replyTo);
+                $("main").innerHTML =
+                    '<div id="chat">' +
+                    '<div class="toolbar">' +
+                    '<button id="detachBtn" class="' +
+                    (convo.detached ? "on" : "") +
+                    '">' +
+                    (convo.detached ? icon("check") + "Detached" : icon("unlink") + "Detach") +
+                    "</button>" +
+                    (recipient
+                        ? '<button id="incomingBtn">' +
+                          icon("call") +
+                          "Call me</button>" +
+                          '<button id="typingBtn">' +
+                          icon("keyboard") +
+                          "Typing</button>" +
+                          '<button id="statusBtn">' +
+                          icon("status") +
+                          "Status</button>"
+                        : "") +
+                    '<button id="clearBtn">' +
+                    icon("sweep") +
+                    "Clear fakes</button></div>" +
+                    '<div id="messages">' +
+                    (chat.loading && !chat.messages.length
+                        ? skeleton(5)
+                        : chat.messages.length
+                          ? chat.messages
+                                .map((m, i) => renderMessage(m, chat.messages[i - 1]))
+                                .join("")
+                          : emptyState(
+                                "chats",
+                                "No messages yet",
+                                "Write one below as them or as you.",
+                            )) +
+                    "</div>" +
+                    '<div id="composer">' +
+                    (replyMsg
+                        ? '<div class="chip"><span>Replying to <b>' +
+                          esc(replyMsg.authorName) +
+                          "</b>: " +
+                          esc(replyMsg.content) +
+                          '</span><button class="ghost small" id="cancelReply" aria-label="Cancel reply">' +
+                          icon("close") +
+                          "</button></div>"
+                        : "") +
+                    '<div class="row" style="margin-bottom:8px"><div class="seg"><button data-as="them" class="' +
+                    (sendAs === "them" ? "active" : "") +
+                    '">As them</button><button data-as="me" class="' +
+                    (sendAs === "me" ? "active" : "") +
+                    '">As me</button></div>' +
+                    '<label class="switch"' +
+                    (sendAs === "me" ? ' style="visibility:hidden"' : "") +
+                    '><input type="checkbox" id="typingToggle"' +
+                    (typing ? " checked" : "") +
+                    "> Show typing</label></div>" +
+                    '<div class="inputbar"><button class="ghost icon" id="extraBtn" aria-label="Attach image or embed">' +
+                    icon("plus") +
+                    '</button><textarea id="input" rows="1" aria-label="Message" placeholder="Message ' +
+                    esc(convo.name) +
+                    '"></textarea><button class="primary icon" id="sendBtn" aria-label="Send">' +
+                    icon("send") +
+                    "</button></div>" +
+                    "</div></div>";
+
+                const input = $("input");
+                input.value = draft;
+                fitInput(input);
+                if (hadFocus) input.focus();
+                const list = $("messages");
+                if (atBottom) list.scrollTop = list.scrollHeight;
+                else if (messagesEl) list.scrollTop = messagesEl.scrollTop;
+            }
+
+            function fitInput(input) {
+                input.style.height = "auto";
+                input.style.height = Math.min(input.scrollHeight, 160) + "px";
+            }
+
+            function callButton(action, label, cls, iconName) {
+                return (
+                    '<div class="call-btn"><button class="' +
+                    cls +
+                    '" data-call="' +
+                    action +
+                    '" aria-label="' +
+                    esc(label) +
+                    '">' +
+                    icon(iconName) +
+                    "</button>" +
+                    esc(label) +
+                    "</div>"
+                );
+            }
+
+            function renderAudioCard(call) {
+                const audio = state.audio;
+                const file = audio.file;
+                const joined = call && call.joined;
+                return (
+                    '<div class="card"><h3>' +
+                    icon("music") +
+                    "Their voice</h3>" +
+                    '<div class="desc">An audio file that plays as the other person talking once you are both in a fake call. Their avatar lights up while it plays.</div>' +
+                    '<div class="file' +
+                    (audio.playing ? " playing" : "") +
+                    '"><div class="icon-box">' +
+                    icon(audio.playing ? "play" : "music") +
+                    '</div><div class="grow"><div class="name">' +
+                    esc(file ? file.name : "No audio file") +
+                    '</div><div class="sub">' +
+                    (file
+                        ? (typeof file.duration === "number" && isFinite(file.duration)
+                              ? duration(file.duration)
+                              : "Unknown length") +
+                          " · " +
+                          (file.size / 1024 / 1024).toFixed(1) +
+                          " MB" +
+                          (audio.playing ? ", playing" : "")
+                        : "Upload an MP3 from this device") +
+                    "</div></div></div>" +
+                    '<div class="row wrap" style="margin-bottom:12px">' +
+                    '<label class="switch"><input type="checkbox" id="audioEnabled"' +
+                    (audio.enabled ? " checked" : "") +
+                    "> Play when you join</label>" +
+                    '<span class="grow"></span>' +
+                    '<label class="sub" for="audioDelay">after</label><input id="audioDelay" type="number" min="0" step="0.5" value="' +
+                    audio.delay +
+                    '" style="width:76px"><span class="sub">sec</span></div>' +
+                    '<div class="field"><label for="audioVolume">Volume <span id="volumeLabel">' +
+                    audio.volume +
+                    '</span>%</label><input id="audioVolume" type="range" min="0" max="200" step="5" value="' +
+                    audio.volume +
+                    '"></div>' +
+                    '<input type="file" id="audioFile" accept="audio/*,.mp3" class="hidden">' +
+                    '<div class="actions-row">' +
+                    (file
+                        ? '<button class="danger small" id="audioRemove">' +
+                          icon("trash") +
+                          "Remove</button>"
+                        : "") +
+                    '<button class="small" id="audioPick">' +
+                    (file ? "Replace" : "Upload audio") +
+                    "</button>" +
+                    (file && joined
+                        ? audio.playing
+                            ? '<button class="small" id="audioStop">' +
+                              icon("stop") +
+                              "Stop</button>"
+                            : '<button class="primary small" id="audioPlay">' +
+                              icon("play") +
+                              "Play now</button>"
+                        : "") +
+                    "</div></div>"
+                );
+            }
+
+            function renderCall() {
+                const call = state.call;
+                if (!call) {
+                    setHeader("Call", null, false, "No active call");
+                    const options = state.conversations
+                        .filter((c) => c.recipientId)
+                        .map(
+                            (c) =>
+                                '<option value="' + c.channelId + '">' + esc(c.name) + "</option>",
+                        )
+                        .join("");
+                    $("main").innerHTML =
+                        '<div class="page split"><div class="card"><h3>' +
+                        icon("call") +
+                        "Start a fake call</h3>" +
+                        '<div class="desc">"They call me" shows Discord\'s real incoming call popup and ringtone. Accepting it starts a fake call, nobody is dialed.</div>' +
+                        '<div class="field"><label for="callTarget">Who</label><select id="callTarget">' +
+                        options +
+                        '</select></div><div class="actions-row"><button id="startOutgoing">I call them</button><button class="success" id="startIncoming">' +
+                        icon("call") +
+                        "They call me</button></div></div>" +
+                        renderAudioCard(null) +
+                        "</div>";
+                    return;
+                }
+
+                const ringing = call.phase === "ringing";
+                const status = ringing
+                    ? call.direction === "incoming"
+                        ? "Calling you"
+                        : "Ringing"
+                    : call.joined
+                      ? "In call"
+                      : "Waiting for them";
+                setHeader(
+                    "Call",
+                    null,
+                    false,
+                    call.direction === "incoming" ? "Incoming" : "Outgoing",
+                );
+                $("main").innerHTML =
+                    '<div class="page split"><div class="card call-card">' +
+                    avatar(call.other, "xl" + (ringing ? " ringing" : call.joined ? " live" : "")) +
+                    '<div class="name">' +
+                    esc(call.other.name) +
+                    "</div>" +
+                    '<div id="callStatus">' +
+                    status +
+                    "</div>" +
+                    '<div class="call-buttons">' +
+                    (ringing
+                        ? call.direction === "incoming"
+                            ? callButton("decline", "Decline", "danger solid", "hangup") +
+                              callButton("answer", "Answer", "success", "call")
+                            : callButton("decline", "They decline", "danger solid", "hangup") +
+                              callButton("answer", "They answer", "success", "call")
+                        : "") +
+                    callButton("end", "End call", "danger solid", "hangup") +
+                    "</div></div>" +
+                    renderAudioCard(call) +
+                    "</div>";
+
+                if (!ringing && call.joined) {
+                    const since = call.connectedAt || call.startedAt;
+                    const tick = () => {
+                        const el = $("callStatus");
+                        if (el)
+                            el.textContent = "In call, " + duration((Date.now() - since) / 1000);
+                    };
+                    tick();
+                    callTimer = setInterval(tick, 1000);
+                }
+            }
+
+            function personRow(user, sub, buttons) {
+                return (
+                    '<div class="list-item static">' +
+                    avatar(user) +
+                    '<div class="grow"><div class="name">' +
+                    esc(user.name) +
+                    '</div><div class="sub">' +
+                    esc(sub) +
+                    "</div></div>" +
+                    '<div class="actions-row">' +
+                    buttons +
+                    "</div></div>"
+                );
+            }
+
+            function fakeStatusText(f) {
+                if (!f) return "";
+                const parts = [];
+                if (f.status) parts.push(STATUS_NAMES[f.status]);
+                if (f.customText != null)
+                    parts.push(
+                        f.customText || f.customEmoji
+                            ? '"' + [f.customEmoji, f.customText].filter(Boolean).join(" ") + '"'
+                            : "custom status hidden",
+                    );
+                return parts.join(", ");
+            }
+
+            const statusButton = (id) =>
+                '<button class="small" data-status="' + id + '">Status</button>';
+
+            function renderPeople() {
+                setHeader("People", null, false, "Fake friends and statuses");
+                const rels = state.relationships;
+                const statuses = state.statuses;
+                $("main").innerHTML =
+                    '<div class="page"><div class="card"><h3>' +
+                    icon("search") +
+                    "Find someone</h3>" +
+                    '<div class="row"><input id="userQuery" aria-label="Username or user ID" placeholder="Username or user ID"><button class="primary" id="userSearch">Search</button></div><div id="userResults" style="margin-top:10px"></div></div>' +
+                    '<div class="cols"><div class="group"><div class="section-title">Fake relationships</div>' +
+                    (rels.length
+                        ? '<div class="list">' +
+                          rels
+                              .map((r) =>
+                                  personRow(
+                                      r,
+                                      RELATIONSHIP_NAMES[r.type],
+                                      statusButton(r.id) +
+                                          (r.type === 3
+                                              ? ""
+                                              : '<button class="small" data-friend="' +
+                                                r.id +
+                                                '" data-type="3">Request</button>') +
+                                          (r.type === 1
+                                              ? ""
+                                              : '<button class="small" data-friend="' +
+                                                r.id +
+                                                '" data-type="1">Friend</button>') +
+                                          '<button class="danger small" data-unfriend="' +
+                                          r.id +
+                                          '" aria-label="Remove">' +
+                                          icon("close") +
+                                          "</button>",
+                                  ),
+                              )
+                              .join("") +
+                          "</div>"
+                        : '<div class="card sub" style="white-space:normal">No fake friends yet. Search for someone above and tap Friend.</div>') +
+                    '</div><div class="group"><div class="section-title">Fake statuses</div>' +
+                    (statuses.length
+                        ? '<div class="list">' +
+                          statuses
+                              .map((u) =>
+                                  personRow(
+                                      u,
+                                      fakeStatusText(u.fakeStatus),
+                                      statusButton(u.id) +
+                                          '<button class="danger small" data-reset-status="' +
+                                          u.id +
+                                          '">Reset</button>',
+                                  ),
+                              )
+                              .join("") +
+                          "</div>"
+                        : '<div class="card sub" style="white-space:normal">No fake statuses yet. Search for someone above and tap Status.</div>') +
+                    "</div></div></div>";
+            }
+
+            function renderMore() {
+                setHeader("More", state.me, false, "Signed in as " + state.me.name);
+                $("main").innerHTML =
+                    '<div class="page narrow"><div class="card"><h3>' +
+                    icon("power") +
+                    'Fake Mode is on</h3><div class="desc">Turning Fake Mode off also stops this panel until you turn it on again in Discord.</div>' +
+                    '<button class="danger solid" id="exitFakeMode" style="width:100%">Turn off Fake Mode</button></div>' +
+                    '<div class="card"><h3>' +
+                    icon("logout") +
+                    'This device</h3><div class="desc">The access code is saved in this browser.</div><button id="logoutBtn" style="width:100%">Forget access code</button></div></div>';
+            }
+
+            // Bottom sheet on phones, centered dialog on desktop
+            function sheet(title, html, bind) {
+                const bg = document.createElement("div");
+                bg.className = "sheet-bg";
+                bg.innerHTML =
+                    '<div class="sheet" role="dialog" aria-modal="true" aria-label="' +
+                    esc(title) +
+                    '"><div class="sheet-head"><h3>' +
+                    esc(title) +
+                    '</h3><button class="ghost icon sheet-close" aria-label="Close">' +
+                    icon("close") +
+                    "</button></div>" +
+                    html +
+                    "</div>";
+                bg.addEventListener("click", (e) => {
+                    if (e.target === bg) close();
+                });
+                function close() {
+                    bg.remove();
+                    const index = openSheets.indexOf(close);
+                    if (index !== -1) openSheets.splice(index, 1);
+                    selected = null;
+                    document
+                        .querySelectorAll(".msg.selected")
+                        .forEach((el) => el.classList.remove("selected"));
+                }
+                document.body.appendChild(bg);
+                openSheets.push(close);
+                bg.querySelector(".sheet-close").onclick = close;
+                bind(bg, close);
+                if (isWide()) bg.querySelector("input:not([type=checkbox]), .sheet-close")?.focus();
+            }
+
+            function findUser(id) {
+                if (!state) return null;
+                const lists = [
+                    state.statuses,
+                    state.relationships,
+                    state.conversations.map((c) => c.recipient).filter(Boolean),
+                    lastResults,
+                ];
+                for (const list of lists) {
+                    const found = list.find((u) => u.id === id);
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            function statusSheet(user) {
+                const f = user.fakeStatus || {};
+                let status = f.status || "real";
+                let custom =
+                    f.customText == null
+                        ? "real"
+                        : f.customText || f.customEmoji
+                          ? "custom"
+                          : "none";
+                const option = (value, label, dot) =>
+                    '<button data-st="' +
+                    value +
+                    '">' +
+                    (dot ? '<span class="sd ' + value + '"></span>' : "") +
+                    label +
+                    "</button>";
+
+                sheet(
+                    user.name + "'s status",
+                    '<span class="label">Online status</span><div class="options">' +
+                        option("real", "Their real status") +
+                        STATUSES.map(([v, l]) => option(v, l, true)).join("") +
+                        "</div>" +
+                        '<span class="label">Custom status</span><div class="seg" style="margin-bottom:10px"><button data-custom="real">Real</button><button data-custom="custom">Custom</button><button data-custom="none">None</button></div>' +
+                        '<div class="row" id="customFields" style="margin-bottom:14px"><input id="customEmoji" aria-label="Emoji" placeholder="🙂" style="width:70px;text-align:center"><input id="customText" aria-label="Custom status" maxlength="128" placeholder="What\'s on their mind?"></div>' +
+                        '<div class="actions-row">' +
+                        (user.fakeStatus ? '<button id="stReset">Show real status</button>' : "") +
+                        '<button class="primary" id="stSave">Save</button></div>',
+                    (el, close) => {
+                        el.querySelector("#customEmoji").value = f.customEmoji || "";
+                        el.querySelector("#customText").value = f.customText || "";
+                        const sync = () => {
+                            el.querySelectorAll("[data-st]").forEach((b) =>
+                                b.classList.toggle("active", b.dataset.st === status),
+                            );
+                            el.querySelectorAll("[data-custom]").forEach((b) =>
+                                b.classList.toggle("active", b.dataset.custom === custom),
+                            );
+                            el.querySelector("#customFields").classList.toggle(
+                                "hidden",
+                                custom !== "custom",
+                            );
+                        };
+                        el.querySelectorAll("[data-st]").forEach(
+                            (b) => (b.onclick = () => ((status = b.dataset.st), sync())),
+                        );
+                        el.querySelectorAll("[data-custom]").forEach(
+                            (b) => (b.onclick = () => ((custom = b.dataset.custom), sync())),
+                        );
+                        const reset = el.querySelector("#stReset");
+                        if (reset)
+                            reset.onclick = () => {
+                                close();
+                                run("presence", { userId: user.id, reset: true }, "Status reset");
+                            };
+                        el.querySelector("#stSave").onclick = () => {
+                            close();
+                            run(
+                                "presence",
+                                {
+                                    userId: user.id,
+                                    status: status === "real" ? null : status,
+                                    customText:
+                                        custom === "real"
+                                            ? null
+                                            : custom === "none"
+                                              ? ""
+                                              : el.querySelector("#customText").value,
+                                    customEmoji:
+                                        custom === "custom"
+                                            ? el.querySelector("#customEmoji").value
+                                            : "",
+                                },
+                                "Status saved",
+                            );
+                        };
+                        sync();
+                    },
+                );
+            }
+
+            // Reacting as "them" adds people to the count, as "me" toggles your own reaction
+            function react(m, emoji, as, amount) {
+                const existing = m.reactions.find((r) => r.raw === emoji || r.emoji === emoji);
+                return run("react", {
+                    channelId: openChannel,
+                    messageId: m.id,
+                    emoji,
+                    as,
+                    amount: amount || 1,
+                    remove: as === "me" && Boolean(existing && existing.me),
+                });
+            }
+
+            const reactAsSeg = () =>
+                '<div class="seg react-as"><button data-react-as="them" class="' +
+                (reactAs === "them" ? "active" : "") +
+                '">As them</button><button data-react-as="me" class="' +
+                (reactAs === "me" ? "active" : "") +
+                '">As me</button></div>';
+
+            function bindReactAs(el, onChange) {
+                el.querySelectorAll("[data-react-as]").forEach(
+                    (b) =>
+                        (b.onclick = () => {
+                            reactAs = b.dataset.reactAs;
+                            el.querySelectorAll("[data-react-as]").forEach((x) =>
+                                x.classList.toggle("active", x === b),
+                            );
+                            onChange?.();
+                        }),
+                );
+            }
+
+            function reactionPicker(m) {
+                sheet(
+                    "Add reaction",
+                    '<div class="row" style="margin-bottom:12px">' +
+                        reactAsSeg() +
+                        "</div>" +
+                        '<div class="emoji-grid">' +
+                        QUICK_EMOJI.map((e) => "<button>" + e + "</button>").join("") +
+                        "</div>" +
+                        '<div class="row"><input id="pickEmoji" aria-label="Emoji" placeholder="Emoji or <:name:id>"><button class="primary" id="pickEmojiBtn">Add</button></div>' +
+                        '<div class="field" id="amountField" style="margin-top:12px"><label for="emojiAmount">How many people</label><input id="emojiAmount" type="number" min="1" value="1"></div>',
+                    (el, close) => {
+                        const amount = () => Number(el.querySelector("#emojiAmount").value) || 1;
+                        const syncAmount = () =>
+                            el
+                                .querySelector("#amountField")
+                                .classList.toggle("hidden", reactAs === "me");
+                        bindReactAs(el, syncAmount);
+                        syncAmount();
+                        el.querySelectorAll(".emoji-grid button").forEach(
+                            (b) =>
+                                (b.onclick = () => {
+                                    close();
+                                    react(m, b.textContent, reactAs, amount());
+                                }),
+                        );
+                        const addCustom = () => {
+                            const v = el.querySelector("#pickEmoji").value.trim();
+                            if (v) {
+                                close();
+                                react(m, v, reactAs, amount());
+                            }
+                        };
+                        el.querySelector("#pickEmojiBtn").onclick = addCustom;
+                        el.querySelector("#pickEmoji").onkeydown = (e) => {
+                            if (e.key === "Enter") addCustom();
+                        };
+                    },
+                );
+            }
+
+            function messageActions(id) {
+                const m = chat && chat.messages.find((x) => x.id === id);
+                if (!m) return;
+                selected = id;
+                document.querySelector('[data-msg="' + id + '"]')?.classList.add("selected");
+
+                sheet(
+                    m.authorName + ": " + (m.content || (m.call ? "call" : "message")).slice(0, 40),
+                    (m.call
+                        ? ""
+                        : '<div class="row" style="margin-bottom:10px"><span class="label" style="margin:0">React</span><span class="grow"></span>' +
+                          reactAsSeg() +
+                          '</div><div class="quick-react">' +
+                          QUICK_EMOJI.slice(0, 7)
+                              .map((e) => '<button data-quick="' + e + '">' + e + "</button>")
+                              .join("") +
+                          '<button data-a="moreReactions" aria-label="More reactions">' +
+                          icon("plus") +
+                          "</button></div>") +
+                        '<div class="actions">' +
+                        (m.call
+                            ? ""
+                            : '<button data-a="reply">' +
+                              icon("reply") +
+                              "Reply</button>" +
+                              (m.reactions.length
+                                  ? '<button data-a="unreact">' +
+                                    icon("minus") +
+                                    "Remove a reaction</button>"
+                                  : "") +
+                              '<button data-a="edit">' +
+                              icon("edit") +
+                              (m.fake ? "Edit" : "Edit locally") +
+                              "</button>") +
+                        '<button class="danger" data-a="delete">' +
+                        icon("trash") +
+                        (m.fake ? "Delete" : "Hide locally") +
+                        "</button></div>",
+                    (el, close) => {
+                        const channelId = openChannel;
+                        bindReactAs(el);
+                        el.querySelectorAll("[data-quick]").forEach(
+                            (b) =>
+                                (b.onclick = () => {
+                                    close();
+                                    react(m, b.dataset.quick, reactAs);
+                                }),
+                        );
+                        el.querySelectorAll("[data-a]").forEach(
+                            (b) =>
+                                (b.onclick = () => {
+                                    close();
+                                    switch (b.dataset.a) {
+                                        case "moreReactions":
+                                            reactionPicker(m);
+                                            break;
+                                        case "reply":
+                                            replyTo = id;
+                                            render();
+                                            $("input")?.focus();
+                                            break;
+                                        case "unreact":
+                                            sheet(
+                                                "Remove reaction",
+                                                '<div class="actions">' +
+                                                    m.reactions
+                                                        .map(
+                                                            (r, i) =>
+                                                                '<button data-r="' +
+                                                                i +
+                                                                '">' +
+                                                                esc(r.emoji) +
+                                                                " ×" +
+                                                                r.count +
+                                                                "</button>",
+                                                        )
+                                                        .join("") +
+                                                    "</div>",
+                                                (el2, close2) => {
+                                                    el2.querySelectorAll("[data-r]").forEach(
+                                                        (rb) =>
+                                                            (rb.onclick = () => {
+                                                                close2();
+                                                                const r = m.reactions[rb.dataset.r];
+                                                                run("react", {
+                                                                    channelId,
+                                                                    messageId: id,
+                                                                    emoji: r.raw,
+                                                                    as: r.me ? "me" : "them",
+                                                                    remove: true,
+                                                                });
+                                                            }),
+                                                    );
+                                                },
+                                            );
+                                            break;
+                                        case "edit":
+                                            editSheet(m);
+                                            break;
+                                        case "delete":
+                                            run("delete", { channelId, messageId: id });
+                                            break;
+                                    }
+                                }),
+                        );
+                    },
+                );
+            }
+
+            function editSheet(m) {
+                sheet(
+                    m.fake ? "Edit message" : "Edit locally",
+                    '<div class="field"><textarea id="editText" rows="4" aria-label="Message"></textarea></div>' +
+                        '<div class="actions-row"><button id="editCancel">Cancel</button><button class="primary" id="editSave">Save</button></div>',
+                    (el, close) => {
+                        const text = el.querySelector("#editText");
+                        text.value = m.content;
+                        const save = () => {
+                            close();
+                            run("edit", {
+                                channelId: openChannel,
+                                messageId: m.id,
+                                content: text.value,
+                            });
+                        };
+                        el.querySelector("#editCancel").onclick = close;
+                        el.querySelector("#editSave").onclick = save;
+                        text.onkeydown = (e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                                e.preventDefault();
+                                save();
+                            }
+                        };
+                        text.focus();
+                    },
+                );
+            }
+
+            function extraSheet() {
+                sheet(
+                    "Attach",
+                    '<div class="field"><label for="imgUrl">Image URL</label><input id="imgUrl" placeholder="https://"></div>' +
+                        '<div class="field"><label for="embTitle">Embed title</label><input id="embTitle"></div>' +
+                        '<div class="field"><label for="embDesc">Embed description</label><textarea id="embDesc" rows="3"></textarea></div>' +
+                        '<div class="field"><label for="embColor">Embed color</label><input id="embColor" type="color" value="#5865f2" style="height:44px;padding:4px"></div>' +
+                        '<button class="primary" id="extraSend" style="width:100%">Send with message text</button>',
+                    (el, close) => {
+                        el.querySelector("#extraSend").onclick = () => {
+                            const img = el.querySelector("#imgUrl").value.trim();
+                            const title = el.querySelector("#embTitle").value.trim();
+                            const description = el.querySelector("#embDesc").value.trim();
+                            const color = parseInt(
+                                el.querySelector("#embColor").value.slice(1),
+                                16,
+                            );
+                            close();
+                            send({
+                                images: img ? [img] : undefined,
+                                embeds:
+                                    title || description
+                                        ? [{ title, description, color }]
+                                        : undefined,
+                            });
+                        };
+                    },
+                );
+            }
+
+            async function send(extra) {
+                const input = $("input");
+                const content = input.value;
+                if (!content.trim() && !extra) return;
+                input.value = "";
+                const body = Object.assign(
+                    { channelId: openChannel, content, as: sendAs, typing, replyTo },
+                    extra || {},
+                );
+                replyTo = null;
+                render();
+                const result = await run("send", body);
+                if (!result && $("input")) $("input").value = content;
+            }
+
+            async function uploadAudio(file) {
+                toast("Uploading " + file.name);
+                try {
+                    const res = await fetch("/api/audio-upload", {
+                        method: "POST",
+                        headers: {
+                            Authorization: "Bearer " + token,
+                            "Content-Type": file.type || "application/octet-stream",
+                            "X-File-Name": encodeURIComponent(file.name),
+                        },
+                        body: file,
+                    });
+                    const json = await res.json().catch(() => ({ error: "Bad response" }));
+                    if (res.status === 401) return logout(json.error);
+                    if (json.error) return toast(json.error, true);
+                    toast("Audio saved");
+                } catch (e) {
+                    toast(e.message, true);
+                }
+            }
+
+            async function openChat(channelId) {
+                openChannel = channelId;
+                chat = null;
+                replyTo = null;
+                render();
+                chat = await run("messages", { channelId });
+                if (!chat) openChannel = null;
+                render();
+                if (isWide()) $("input")?.focus();
+            }
+
+            function messageOf(el) {
+                const id = el.closest("[data-msg]")?.dataset.msg;
+                return chat && chat.messages.find((x) => x.id === id);
+            }
+
+            document.addEventListener("click", async (e) => {
+                const t = e.target.closest(
+                    "[data-open],[data-tab],[data-reaction],[data-react-add],[data-msg-more],[data-msg],[data-as],[data-call],[data-friend],[data-unfriend],[data-status],[data-reset-status],button",
+                );
+                if (!t || t.closest(".sheet")) return;
+
+                if (t.dataset.open) return openChat(t.dataset.open);
+                if (t.dataset.tab) {
+                    tab = t.dataset.tab;
+                    return render();
+                }
+                if (t.dataset.reaction != null || t.dataset.reactAdd != null) {
+                    const m = messageOf(t);
+                    if (!m) return;
+                    if (t.dataset.reactAdd != null) return reactionPicker(m);
+                    const r = m.reactions[Number(t.dataset.reaction)];
+                    if (r) react(m, r.raw, "me");
+                    return;
+                }
+                if (t.dataset.msgMore != null) {
+                    const m = messageOf(t);
+                    if (m) messageActions(m.id);
+                    return;
+                }
+                // On desktop the hover buttons and right-click open the menu, so a click can select text
+                if (t.dataset.msg) {
+                    if (!isWide()) messageActions(t.dataset.msg);
+                    return;
+                }
+                if (t.dataset.as) {
+                    sendAs = t.dataset.as;
+                    return render();
+                }
+                if (t.dataset.call) return run("call", { action: t.dataset.call });
+                if (t.dataset.friend)
+                    return run(
+                        "friend",
+                        { userId: t.dataset.friend, type: Number(t.dataset.type) },
+                        "Updated",
+                    );
+                if (t.dataset.unfriend)
+                    return run("friend", { userId: t.dataset.unfriend, remove: true }, "Removed");
+                if (t.dataset.status) {
+                    const user = findUser(t.dataset.status);
+                    if (user) statusSheet(user);
+                    return;
+                }
+                if (t.dataset.resetStatus)
+                    return run(
+                        "presence",
+                        { userId: t.dataset.resetStatus, reset: true },
+                        "Status reset",
+                    );
+
+                switch (t.id) {
+                    case "back":
+                        openChannel = null;
+                        chat = null;
+                        return render();
+                    case "sendBtn":
+                        return send();
+                    case "extraBtn":
+                        return extraSheet();
+                    case "cancelReply":
+                        replyTo = null;
+                        return render();
+                    case "detachBtn": {
+                        const detached = !(chat && chat.channel.detached);
+                        return run(
+                            "detach",
+                            { channelId: openChannel, detached },
+                            detached ? "Detached" : "Reattached",
+                        );
+                    }
+                    case "incomingBtn":
+                        return run(
+                            "call",
+                            { action: "incoming", channelId: openChannel },
+                            "Calling you",
+                        );
+                    case "typingBtn":
+                        return run("typing", { channelId: openChannel, as: "them" }, "Typing");
+                    case "statusBtn":
+                        if (chat && chat.channel.recipient) statusSheet(chat.channel.recipient);
+                        return;
+                    case "clearBtn":
+                        if (confirm("Remove all fake messages and local edits here?"))
+                            run("clear", { channelId: openChannel });
+                        return;
+                    case "startIncoming":
+                        return run("call", {
+                            action: "incoming",
+                            channelId: $("callTarget").value,
+                        });
+                    case "startOutgoing":
+                        return run("call", {
+                            action: "outgoing",
+                            channelId: $("callTarget").value,
+                        });
+                    case "audioPick":
+                        return $("audioFile").click();
+                    case "audioRemove":
+                        if (confirm("Remove the audio file?"))
+                            run("audio", { action: "remove" }, "Removed");
+                        return;
+                    case "audioPlay":
+                        return run("audio", { action: "play" });
+                    case "audioStop":
+                        return run("audio", { action: "stop" });
+                    case "exitFakeMode":
+                        if (confirm("Turn off Fake Mode? This stops the panel."))
+                            run("fakeMode", { active: false });
+                        return;
+                    case "logoutBtn":
+                        return logout();
+                    case "userSearch": {
+                        const results = await run("user", { query: $("userQuery").value });
+                        if (!results) return;
+                        lastResults = results;
+                        $("userResults").innerHTML = results.length
+                            ? '<div class="list">' +
+                              results
+                                  .map((u) =>
+                                      personRow(
+                                          u,
+                                          u.username,
+                                          statusButton(u.id) +
+                                              '<button class="small" data-friend="' +
+                                              u.id +
+                                              '" data-type="1">Friend</button><button class="small" data-friend="' +
+                                              u.id +
+                                              '" data-type="3">Request</button>',
+                                      ),
+                                  )
+                                  .join("") +
+                              "</div>"
+                            : '<div class="sub">Nobody found. Try their user ID.</div>';
+                        return;
+                    }
+                }
+            });
+
+            // Right-click a message on desktop for its menu, like Discord
+            document.addEventListener("contextmenu", (e) => {
+                if (!isWide() || e.target.closest(".sheet")) return;
+                const m = messageOf(e.target);
+                if (!m) return;
+                e.preventDefault();
+                messageActions(m.id);
+            });
+
+            document.addEventListener("change", (e) => {
+                const id = e.target.id;
+                if (id === "typingToggle") typing = e.target.checked;
+                if (id === "audioEnabled")
+                    run("audio", { action: "settings", enabled: e.target.checked });
+                if (id === "audioDelay")
+                    run("audio", { action: "settings", delay: Number(e.target.value) || 0 });
+                if (id === "audioVolume")
+                    run("audio", { action: "settings", volume: Number(e.target.value) });
+                if (id === "audioFile" && e.target.files[0]) uploadAudio(e.target.files[0]);
+            });
+
+            document.addEventListener("input", (e) => {
+                if (e.target.id === "audioVolume") $("volumeLabel").textContent = e.target.value;
+                if (e.target.id === "input") fitInput(e.target);
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    if (openSheets.length) return openSheets[openSheets.length - 1]();
+                    if (replyTo) {
+                        replyTo = null;
+                        return render();
+                    }
+                }
+                if (e.target.id === "input" && e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                }
+                if (e.target.dataset && e.target.dataset.open && e.key === "Enter")
+                    openChat(e.target.dataset.open);
+                if (e.target.id === "code" && e.key === "Enter") login();
+                if (e.target.id === "userQuery" && e.key === "Enter") $("userSearch").click();
+            });
+
+            wideQuery.addEventListener("change", () => {
+                if (!$("app").classList.contains("hidden")) render();
+            });
+
+            $("loginBtn").onclick = login;
+
+            if (token) {
+                $("code").value = token;
+                login();
+            } else {
+                $("login").classList.remove("hidden");
+            }
+        </script>
+    </body>
+</html>

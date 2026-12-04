@@ -1,0 +1,23 @@
+.vc-custom-sounds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vc-custom-sounds-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vc-custom-sounds-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-custom-sounds-file {
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

@@ -1,0 +1,14 @@
+.vc-drafthistory-preview {
+    /* Clicks go through to the DM row instead of opening emoji or spoilers */
+    pointer-events: none;
+}
+
+.vc-drafthistory-preview .emoji {
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: -0.3em;
+}
+
+.vc-drafthistory-draft {
+    color: var(--text-feedback-critical);
+}

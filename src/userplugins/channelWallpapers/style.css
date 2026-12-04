@@ -1,0 +1,66 @@
+/* Layer the wallpaper above the chat background but below every message element */
+main:has(> .vc-cw-stage:not(:empty)) {
+    isolation: isolate;
+}
+
+/* Discord draws a solid gradient strip above the chat input that would cut through the wallpaper */
+main:has(> .vc-cw-stage:not(:empty)) > form::before {
+    content: none;
+}
+
+.vc-cw-stage {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: var(--vc-cw-opacity);
+    mask-image:
+        linear-gradient(
+            to right,
+            transparent,
+            #000 var(--vc-cw-fade),
+            #000 calc(100% - var(--vc-cw-fade)),
+            transparent
+        ),
+        linear-gradient(
+            to bottom,
+            transparent,
+            #000 var(--vc-cw-fade),
+            #000 calc(100% - var(--vc-cw-fade)),
+            transparent
+        );
+    mask-composite: intersect;
+}
+
+.vc-cw-layer {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    filter: var(--vc-cw-filter);
+    animation-duration: var(--vc-cw-duration);
+    animation-fill-mode: both;
+    animation-timing-function: ease;
+}
+
+.vc-cw-fade-in {
+    animation-name: vc-cw-fade-in;
+}
+
+.vc-cw-fade-out {
+    animation-name: vc-cw-fade-out;
+}
+
+@keyframes vc-cw-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes vc-cw-fade-out {
+    to {
+        opacity: 0;
+    }
+}

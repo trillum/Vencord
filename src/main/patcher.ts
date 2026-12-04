@@ -23,6 +23,7 @@ import { dirname, join } from "path";
 import { RendererSettings } from "./settings";
 import { patchTrayMenu } from "./trayMenu";
 import { IS_VANILLA } from "./utils/constants";
+import { exposeWindowState, fixTranslucentWindowStates } from "./windowState";
 
 console.log("[Vencord] Starting up...");
 
@@ -108,6 +109,11 @@ if (!IS_VANILLA) {
             process.env.DISCORD_PRELOAD = original;
 
             super(options);
+
+            if (process.platform === "win32" && (transparent || (windowsMaterial && windowsMaterial !== "none"))) {
+                fixTranslucentWindowStates(this);
+            }
+            exposeWindowState(this);
 
             if (disableMinSize) {
                 // Disable the Electron call entirely so that Discord can't dynamically change the size
