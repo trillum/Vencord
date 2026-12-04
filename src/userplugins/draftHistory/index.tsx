@@ -9,6 +9,7 @@ import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Text } from "@components/Text";
 import { debounce } from "@shared/debounce";
+import { Devs } from "@utils/index";
 import { Queue } from "@utils/Queue";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Channel } from "@vencord/discord-types";
@@ -17,7 +18,6 @@ import { AuthenticationStore, ChannelStore, Constants, DraftStore, MessageStore,
 import type { ReactNode } from "react";
 
 import managedStyle from "./style.css?managed";
-import { Devs } from "@utils/index";
 
 const DRAFTS_KEY = "DraftHistory_drafts";
 const LAST_MESSAGES_KEY = "DraftHistory_lastMessages";

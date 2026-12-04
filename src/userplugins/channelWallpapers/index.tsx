@@ -8,6 +8,7 @@ import * as DataStore from "@api/DataStore";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { ImageIcon } from "@components/Icons";
+import { Devs } from "@utils/index";
 import { Logger } from "@utils/Logger";
 import { classes } from "@utils/misc";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
@@ -18,7 +19,6 @@ import { ContextMenuApi, GuildStore, Menu, openModal, React, showToast, useLayou
 import type { MouseEvent, ReactElement, SVGProps } from "react";
 
 import managedStyle from "./style.css?managed";
-import { Devs } from "@utils/index";
 
 interface ImageCropModalProps extends RenderModalProps {
     file: File;

@@ -11,6 +11,7 @@ import {
     findOption,
     sendBotMessage,
 } from "@api/Commands";
+import { Devs } from "@utils/index";
 import definePlugin, { IconComponent } from "@utils/types";
 import { UserStore, UserUtils } from "@webpack/common";
 
@@ -31,7 +32,6 @@ import { startPresence, stopPresence } from "./presence";
 import { settings } from "./settings";
 import { isFakeMode, loadData } from "./state";
 import managedStyle from "./styles.css?managed";
-import { Devs } from "@utils/index";
 
 const FakeConversationsIcon: IconComponent = ({ height = 20, width = 20, className }) => (
     <svg

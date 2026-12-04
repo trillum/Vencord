@@ -6,11 +6,11 @@
 
 import "./styles.css";
 
+import { Devs } from "@utils/index";
 import definePlugin from "@utils/types";
 
 import { handleMcpMessage, startServer, stopServer } from "./bridge";
 import { settings } from "./settings";
-import { Devs } from "@utils/index";
 
 export default definePlugin({
     name: "DiscordMCP",

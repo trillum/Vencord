@@ -1,8 +1,15 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import ErrorBoundary from "@components/ErrorBoundary";
+import { Devs } from "@utils/index";
 import definePlugin from "@utils/types";
 import { findByProps, findComponentByCodeLazy } from "@webpack";
+
 import Settings from "./settings";
-import { Devs } from "@utils/index";
 
 const Button = findComponentByCodeLazy(".GREEN,positionKeyStemOverride:");
 let enabled = false;
@@ -119,7 +126,7 @@ export default definePlugin({
 
         // default send function
         originalSend = socket.send;
-        // modify send function 
+        // modify send function
         socket.send = function (op: number, data: any, ...args: any[]) {
             // op code 4 = voiceStateUpdate don't ask me why
             if (op === 4 && enabled && data) {

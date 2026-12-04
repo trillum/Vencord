@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
 import { Everything7TVChatBarIcon, SevenTVIcon } from "./Everything7TVIcon";
 import { settings } from "./settings";
 import { getEmote, onChannelChange } from "./utils";
-import { Devs } from "@utils/constants";
 
 export default definePlugin({
     name: "Everything7TV",
